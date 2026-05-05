@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小红书文案生成器</title>
+  <style>
+    :root { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; }
+    body { margin: 0; background:#fff7f7; color:#222; }
+    .app { max-width: 860px; margin: 24px auto; padding: 20px; }
+    h1 { margin: 0 0 12px; color:#ff2442; }
+    p.desc { margin: 0 0 20px; color:#666; }
+    .card { background:#fff; border-radius: 14px; padding: 18px; box-shadow:0 8px 26px rgba(0,0,0,.06); }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    label { font-size:14px; color:#555; margin-bottom:6px; display:block; }
+    input, select, textarea, button { width:100%; box-sizing:border-box; }
+    input, select, textarea { border:1px solid #eee; border-radius:10px; padding:10px; font-size:14px; }
+    textarea { min-height:96px; resize:vertical; }
+    .full { grid-column:1/-1; }
+    .btns { display:flex; gap:10px; margin-top:12px; }
+    button { border:none; border-radius:10px; padding:12px; cursor:pointer; font-weight:600; }
+    .primary { background:#ff2442; color:#fff; }
+    .secondary { background:#f1f1f1; }
+    .result { margin-top:18px; white-space:pre-wrap; line-height:1.65; background:#fff; border:1px dashed #ffd2da; border-radius:10px; padding:14px; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <h1>小红书文案生成器</h1>
+    <p class="desc">输入关键信息，一键生成可直接发布的标题 + 正文 + 话题标签。</p>
+
+    <section class="card">
+      <div class="grid">
+        <div>
+          <label for="topic">主题/产品</label>
+          <input id="topic" placeholder="例如：早八通勤妆" />
+        </div>
+        <div>
+          <label for="audience">目标人群</label>
+          <input id="audience" placeholder="例如：学生党/上班族" />
+        </div>
+
+        <div>
+          <label for="tone">文案风格</label>
+          <select id="tone">
+            <option value="种草">种草</option>
+            <option value="干货">干货</option>
+            <option value="测评">测评</option>
+            <option value="故事">故事</option>
+          </select>
+        </div>
+        <div>
+          <label for="goal">发布目的</label>
+          <select id="goal">
+            <option value="提升收藏">提升收藏</option>
+            <option value="促进评论">促进评论</option>
+            <option value="引导转化">引导转化</option>
+          </select>
+        </div>
+
+        <div class="full">
+          <label for="highlights">核心亮点（用顿号/逗号分隔）</label>
+          <textarea id="highlights" placeholder="例如：5分钟完成、不拔干、口罩不沾粉"></textarea>
+        </div>
+      </div>
+
+      <div class="btns">
+        <button class="primary" id="generateBtn">生成文案</button>
+        <button class="secondary" id="copyBtn">复制结果</button>
+      </div>
+
+      <div class="result" id="result">✨ 生成结果会显示在这里</div>
+    </section>
+  </main>
+
+  <script>
+    const titleTemplates = {
+      "种草": [
+        "{audience}请锁死！{topic}真的太香了🔥",
+        "挖到宝了！{topic}让{audience}直接省心",
+        "不允许还有人不知道这套{topic}✨"
+      ],
+      "干货": [
+        "一篇讲透：{audience}如何做好{topic}",
+        "收藏级！{topic}避坑+实操清单",
+        "别再乱试了，{topic}正确打开方式在这"
+      ],
+      "测评": [
+        "实测7天：{topic}到底值不值？",
+        "真话版测评：{topic}优缺点全说清",
+        "买前必看！{topic}横向对比结果来了"
+      ],
+      "故事": [
+        "从踩坑到真香：我的{topic}变化记录",
+        "一个普通人做好{topic}的真实经历",
+        "因为{topic}，我悄悄变好了🫶"
+      ]
+    };
+
+    function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+    function format(template, data) {
+      return template.replaceAll("{topic}", data.topic)
+        .replaceAll("{audience}", data.audience);
+    }
+
+    function buildHashtags(topic, tone, highlights) {
+      const seed = [topic, tone, "小红书文案", "内容创作", "自媒体运营"];
+      highlights.slice(0, 3).forEach(h => seed.push(h));
+      return [...new Set(seed.filter(Boolean))].map(x => `#${x.replace(/\s+/g, "")}`).join(" ");
+    }
+
+    function generateCopy() {
+      const data = {
+        topic: document.getElementById("topic").value.trim(),
+        audience: document.getElementById("audience").value.trim() || "你",
+        tone: document.getElementById("tone").value,
+        goal: document.getElementById("goal").value,
+        highlights: document.getElementById("highlights").value
+      };
+
+      if (!data.topic) {
+        return "请先填写主题/产品，再生成文案。";
+      }
+
+      const highlights = data.highlights.split(/[，,、\n]/).map(s => s.trim()).filter(Boolean);
+      const title = format(pick(titleTemplates[data.tone]), data);
+      const intro = `最近一直在研究「${data.topic}」，这次给${data.audience}总结一份可直接照抄的${data.tone}版笔记。`;
+      const bullets = (highlights.length ? highlights : ["上手门槛低", "效果稳定", "性价比高"]) 
+        .map((item, idx) => `${idx + 1}. ${item}`).join("\n");
+
+      const ctaMap = {
+        "提升收藏": "有用的话先点个收藏，后面照着做就行。",
+        "促进评论": "你最关心哪一点？评论区告诉我，我继续补充实测。",
+        "引导转化": "想要同款清单/详细步骤，留言“想要”，我发你完整版。"
+      };
+
+      const body = `${intro}\n\n✅ 重点总结\n${bullets}\n\n${ctaMap[data.goal]}`;
+      const hashtags = buildHashtags(data.topic, data.tone, highlights);
+      return `【标题】\n${title}\n\n【正文】\n${body}\n\n【话题】\n${hashtags}`;
+    }
+
+    const resultEl = document.getElementById("result");
+    document.getElementById("generateBtn").addEventListener("click", () => {
+      resultEl.textContent = generateCopy();
+    });
+
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      const text = resultEl.textContent;
+      if (!text || text.includes("显示在这里")) return;
+      await navigator.clipboard.writeText(text);
+      alert("已复制到剪贴板");
+    });
+  </script>
+</body>
+</html>
